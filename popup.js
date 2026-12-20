@@ -107,13 +107,33 @@ async function groupThisTab(domain) {
 }
 
 
+// Second-level labels that are used under country-code TLDs (e.g. co.uk, com.au, co.in, ac.jp)
+const SECOND_LEVEL_LABELS = new Set([
+    "co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go", "gob", "mil", "nic", "res", "sch"
+]);
+
 // Function to extract the main domain from a URL
+// e.g. mail.google.com -> Google, www.bbc.co.uk -> Bbc, shop.amazon.co.in -> Amazon
 function getMainDomain(url) {
     try {
-        const hostname = new URL(url).hostname;
-        const parts = hostname.split('.');
-        const mainDomain = parts[parts.length - 2];// Return the second-to-last part as the main domain
-        return mainDomain.charAt(0).toUpperCase() + mainDomain.substr(1).toLowerCase()
+        const hostname = new URL(url).hostname.toLowerCase();
+
+        // IP addresses (IPv4 / IPv6) and single-label hosts like "localhost": use as-is
+        if (/^[\d.]+$/.test(hostname) || hostname.includes(":") || !hostname.includes(".")) {
+            return hostname;
+        }
+
+        const parts = hostname.split(".");
+        const tld = parts[parts.length - 1];
+        const secondLast = parts[parts.length - 2];
+
+        // Country-code TLD (2 letters) preceded by a generic label, e.g. co.uk -> use the label before it
+        let mainDomain = secondLast;
+        if (parts.length >= 3 && tld.length === 2 && SECOND_LEVEL_LABELS.has(secondLast)) {
+            mainDomain = parts[parts.length - 3];
+        }
+
+        return mainDomain.charAt(0).toUpperCase() + mainDomain.slice(1);
     } catch (error) {
         console.error('Error extracting main domain:', error);
         return null;
