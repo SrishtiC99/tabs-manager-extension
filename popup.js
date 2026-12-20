@@ -22,7 +22,6 @@ toggleSwitch.addEventListener("click", () => {
 
 function loadTabList(isChecked) {
     elements.clear();
-    console.log(isChecked);
     for (const tab of tabs) {
         const element = template.content.firstElementChild.cloneNode(true);
 
@@ -30,7 +29,8 @@ function loadTabList(isChecked) {
         const urlElement = element.querySelector(".url");
         if (isChecked) {
             urlElement.style.display = "block";
-            urlElement.textContent = tab.url;
+            urlElement.textContent = formatUrl(tab.url);
+            urlElement.title = tab.url; // full URL on hover
         }
         else {
             urlElement.style.display = "none";
@@ -117,5 +117,16 @@ function getMainDomain(url) {
     } catch (error) {
         console.error('Error extracting main domain:', error);
         return null;
+    }
+}
+
+// Show a short, readable URL: host + path (no query string / hash)
+function formatUrl(url) {
+    try {
+        const { hostname, pathname } = new URL(url);
+        const host = hostname.replace(/^www\./, "");
+        return pathname === "/" ? host : host + pathname;
+    } catch (error) {
+        return url;
     }
 }
